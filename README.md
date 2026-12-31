@@ -2,7 +2,7 @@
 
 A starting point for FDE projects that build **AI agents, ML models, or both**, in Python with uv.
 
-It gives you the folder layout, typed settings, dependencies, CI and document templates. **It has no application code yet:** apart from `src/config.py`, the packages in `src/` are empty, so there is no service to run until you write one.
+It gives you the folder layout, typed settings, dependencies, CI and document templates. **It has no agent or ML code yet:** the service only answers `GET /health`, and the other packages in `src/` are empty until you fill them.
 
 ## Choose a project type
 
@@ -41,7 +41,10 @@ You need [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync
 cp .env.example .env
+uv run uvicorn src.api.main:create_app --factory --reload
 ```
+
+Then open <http://localhost:8000/health>, which returns `{"status": "ok"}`.
 
 For an agent, you can add a framework: `uv sync --extra langgraph` or `uv sync --extra strands`. For ML, no libraries are included, so add the ones you choose, for example `uv add scikit-learn pandas`.
 
@@ -52,13 +55,13 @@ For an agent, you can add a framework: `uv sync --extra langgraph` or `uv sync -
 3. Prepare the evaluation before tuning anything:
    - **AI agent:** replace the sample order cases in `evals/datasets/golden.json` with real ones.
    - **ML:** set aside held-out data and measure a simple baseline.
-4. Build the application, with its entry point in `src/api/main.py` as a `create_app` factory. The Dockerfile expects that name; change its `CMD` if you use another, or if the project has no API.
+4. Build the application, adding routes to `create_app` in `src/api/main.py`. The Dockerfile starts that function; change its `CMD` if you rename it, or if the project has no API.
 5. Add tests in `tests/`, and the release bar in `evals/`.
 6. Fill in the [runbook](docs/runbook.md), and rewrite this README using the list in the technical design.
 
 ## Settings
 
-`src/config.py` reads these from environment variables or `.env`. Nothing uses them until you write the application.
+`src/config.py` reads these from environment variables or `.env`. The service checks them at startup, but nothing else uses them yet. **The API keys don't protect anything until you add authentication.**
 
 | Variable | For | Purpose |
 | --- | --- | --- |
@@ -81,7 +84,7 @@ uv run mypy
 uv run pytest
 ```
 
-There are no tests yet, so `pytest` exits with an error ("no tests ran"), and **CI fails until you add the first one**. CI doesn't run evals; add that step once you have a release bar.
+The tests cover the settings and the health route. CI runs all four checks, but not evals; add that step once you have a release bar.
 
 **Add these when the project needs them:**
 
@@ -97,9 +100,9 @@ There are no tests yet, so `pytest` exits with an error ("no tests ran"), and **
 
 ## Known limits
 
-- **No application code, tests or eval runner.** The Docker image can't start until `src/api/main.py` exists.
+- **No agent, ML model, authentication or eval runner.** The API only has a health route.
 - **ML has a folder but no libraries, settings or training script.**
-- **Trained models aren't ignored by git.** `.gitignore` covers a root `datasets/` folder, but not model files.
+- **Git ignores only common model formats** and a root `datasets/` folder. Add any others you use to `.gitignore`.
 
 ## More
 

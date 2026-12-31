@@ -7,3 +7,12 @@ __pycache__/
 .hypothesis/
 .schemathesis/
 datasets/*
+
+# Trained models
+*.pkl
+*.pickle
+*.joblib
+*.onnx
+*.pt
+*.pth
+*.safetensors

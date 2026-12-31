@@ -2,11 +2,11 @@
 
 **Owner:** [team] · **Contact:** [channel or phone] · **Hours:** [cover]
 
-Replace the text in [brackets] once the service exists, and delete the sections marked for a project type you don't use. The template has no running service, so everything here is a starting point to confirm against what you build.
+Replace the text in [brackets] as you build the service, and delete the sections marked for a project type you don't use. The template's service only has a health route, so everything else here is a starting point to confirm against what you build.
 
 ## Is it healthy?
 
-- **Service:** [health check URL or command, and the expected answer]. This shows the service is up, not that its answers are good.
+- **Service:** `GET /health` returns `{"status": "ok"}`. This shows the service is up, not that its answers are good.
 - **AI agent:** [where to see each run's outcome, latency, tool calls and cost]
 - **ML:** [where to see the model version in use, the last prediction or batch, and the latest accuracy]
 
