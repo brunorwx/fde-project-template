@@ -1,6 +1,6 @@
-# AI project template
+# FDE project template
 
-A starting point for AI services on FastAPI and uv. It works with LangGraph, Strands or your own agent code, and nothing outside the adapters depends on which one you choose.
+A starting point for FDE projects on FastAPI and uv. It works with LangGraph, Strands or your own agent code, and nothing outside the adapters depends on which one you choose.
 
 The example is a support agent that looks up and cancels orders. It runs on a rule-based demo agent, so you need no model or provider key to start.
 
