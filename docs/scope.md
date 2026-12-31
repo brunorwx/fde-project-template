@@ -1,8 +1,16 @@
 # [Project name]: scope
 
-Date: [date] · Author: [name] · Status: [draft / agreed]
+Date: [date] · Author: [name] · Status: [draft / agreed] · Type: [AI agent / ML / both]
 
 Replace the text in [brackets] and delete the *guidance in italics*. Aim for three pages; technical detail belongs in [technical-design.md](technical-design.md).
+
+This template covers three types of project. Pick one with the customer, and delete the lines marked for the others.
+
+| Type | Choose it when | Example |
+| --- | --- | --- |
+| **AI agent** | The work is reading, writing or acting across systems, and the steps vary | Answer order questions and request cancellations |
+| **ML** | The output is a number, label or ranking learned from past data | Predict which orders will arrive late |
+| **Both** | An agent needs a prediction to decide or explain what to do | Warn customers whose orders are likely to be late |
 
 ## 1. Summary
 
@@ -44,7 +52,9 @@ Replace the text in [brackets] and delete the *guidance in italics*. Aim for thr
 | [System] | [Read] | [Name] | [Requested, date] |
 | [System] | [Write] | [Name] | [Not started] |
 
-**Constraints:** [personal data, residency, retention, security review date]
+**Training data (ML):** [what one row represents, the outcome to predict, how many past examples have a known outcome, period covered, who confirms the labels are right]
+
+**Constraints:** [personal data, permission to train on it, residency, retention, security review date]
 
 ## 5. Approach
 
@@ -52,6 +62,9 @@ Replace the text in [brackets] and delete the *guidance in italics*. Aim for thr
 
 - **How it works:** [input, what the system does, output]
 - **Why AI:** [why rules, search or ordinary software aren't enough]
+- **What the agent does (AI agent):** [questions it answers, actions it can request]
+- **What the model predicts (ML):** [the prediction, when it is made, and what someone does differently because of it]
+- **How they work together (both):** [for example, the agent calls the model as a read-only tool]
 - **Where a person decides:** [which actions need approval, and whose]
 - **Main trade-off:** [option chosen, option rejected, why]
 
@@ -62,9 +75,10 @@ Replace the text in [brackets] and delete the *guidance in italics*. Aim for thr
 | Metric | Baseline | Target | Measured by |
 | --- | --- | --- | --- |
 | [Primary: business outcome] | [x] | [y] | [Source] |
-| [Quality] | [x] | [y] | [Test set of n real cases] |
+| [Quality, AI agent: tasks completed correctly] | [x] | [y] | [Test set of n real cases] |
+| [Quality, ML: precision, recall or forecast error] | [Current rule or human] | [y] | [Past data the model never saw] |
 | [Safety] | [x] | [y] | [Audit] |
-| [Cost per task] | [x] | [Ceiling] | [Tracing] |
+| [Cost per task or prediction] | [x] | [Ceiling] | [Tracing] |
 
 ## 7. Risks and open questions
 
@@ -75,7 +89,7 @@ Replace the text in [brackets] and delete the *guidance in italics*. Aim for thr
 
 ## 8. Pilot and handover
 
-1. **Offline:** test on past cases, with no live access. [Dates]
+1. **Offline:** test on past cases, with no live access. For ML, use a later period than the training data. [Dates]
 2. **Shadow:** run beside the current process without acting. [Dates]
 3. **Live pilot:** [n users, n weeks], with approval on risky actions. [Dates]
 
@@ -83,4 +97,4 @@ Replace the text in [brackets] and delete the *guidance in italics*. Aim for thr
 
 **Stop if:** [safety limit broken, no clear gain over the baseline]
 
-**Handover:** [owning team, runbook, training, support contact]
+**Handover:** [owning team, runbook, training, support contact, and for ML who approves retraining]

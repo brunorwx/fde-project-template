@@ -1,23 +1,38 @@
 # FDE project template
 
-A starting point for FDE projects on FastAPI and uv. It works with LangGraph, Strands or your own agent code, and nothing outside the adapters depends on which one you choose.
+A starting point for FDE projects that build **AI agents, ML models, or both**, in Python with uv.
 
-The example is a support agent that looks up and cancels orders. It runs on a rule-based demo agent, so you need no model or provider key to start.
+It gives you the folder layout, typed settings, dependencies, CI and document templates. **It has no application code yet:** apart from `src/config.py`, the packages in `src/` are empty, so there is no service to run until you write one.
 
-## Architecture
+## Choose a project type
+
+| Type | Choose it when | Build in |
+| --- | --- | --- |
+| **AI agent** | The work is reading, writing or acting across systems, and the steps vary | `src/agents/`, `src/tools/`, `src/prompts/`, `src/models/llm/`, and `src/retrieval/` if it searches documents |
+| **ML** | The output is a number, label or ranking learned from past data | `src/models/ml/` |
+| **Both** | An agent needs a prediction to decide or explain what to do | All of the above, with the model behind a read-only tool |
+
+Every type can use `src/api/`, `src/domain/`, `src/observability/` and `evals/`. Delete the folders you don't need.
+
+## Intended architecture
+
+This is the design to build towards, not what exists today.
 
 ```mermaid
 flowchart LR
-    U[User] --> API[FastAPI] --> R[Runner: limits, trace]
-    R --> A{Agent adapter}
-    A --> D[Demo] & L[LangGraph] & S[Strands]
-    D & L & S --> T[ToolSession: validation]
-    T -->|read| X[Your systems and MCP servers]
-    T -->|write| Q[Pending action]
-    P[Approver] -->|approve| Q --> X
+    U[User or system] --> API[API]
+    API --> A[Agent] --> T[Tools]
+    A --> L[LLM]
+    T -->|read| X[Your systems]
+    T -->|write| Q[Pending action] -->|person approves| X
+    T -->|read-only tool| M[ML model]
+    API -->|ML only| M
+    D[Past data] -->|training| M
 ```
 
-Agents can't make changes. A write tool only creates a pending action, which runs when someone with the approver key accepts it.
+- **AI agent:** write actions wait for a person's approval.
+- **ML:** predictions are served per request, or in batches without the API.
+- **Both:** the agent calls the model as a tool, and never invents a prediction.
 
 ## Setup
 
@@ -25,89 +40,70 @@ You need [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-cp .env.example .env    # then set API_KEY and APPROVER_API_KEY to different values
-uv run uvicorn src.api.main:create_app --factory --reload
+cp .env.example .env
 ```
 
-Try it, using your own keys. The interactive docs are at <http://localhost:8000/docs>.
-
-```bash
-curl localhost:8000/v1/runs -H "X-API-Key: $API_KEY" \
-  -H "Content-Type: application/json" -d '{"message": "Please cancel order A100"}'
-curl localhost:8000/v1/actions -H "X-API-Key: $APPROVER_API_KEY"
-curl -X POST localhost:8000/v1/actions/ACTION_ID/approve -H "X-API-Key: $APPROVER_API_KEY"
-```
-
-`POST /v1/runs/stream` returns the same run as server-sent events.
-
-## Choose a framework
-
-| | LangGraph | Strands |
-| --- | --- | --- |
-| Install | `uv sync --extra langgraph` | `uv sync --extra strands` |
-| Provider | `uv add --optional langgraph langchain-openai` (or another) | Amazon Bedrock, included |
-| `AGENT_FRAMEWORK` | `langgraph` | `strands` |
-| `MODEL` | `provider:model` | Bedrock model ID |
-| Credentials | The provider's own variable, exported in your shell | The usual AWS credentials |
-
-Provider credentials are read from the real environment, not from `.env`. To load both, start with `uv run --env-file .env uvicorn ...`.
-
-**To use another framework,** write an adapter with the `stream` method from `src/agents/base.py`, add it to `src/agents/factory.py`, and add a builder to `tests/unit/test_agent_contract.py`. Then delete the adapters you don't use.
-
-## Connect MCP servers
-
-Set `MCP_SERVERS` to a JSON list, on one line in `.env`:
-
-```json
-[{"name": "crm", "url": "https://crm.example.com/mcp", "token": "...", "read_only_tools": ["get_customer"]}]
-```
-
-- Each tool appears to the agent as `<server>_<tool>`, for example `crm_get_customer`, in every framework.
-- **Tools you don't list in `read_only_tools` need approval.** The server's own read-only labels are ignored.
-- Tools are listed once, at startup. If a server is down or a listed tool doesn't exist, the service doesn't start.
-- Only connect servers you trust: their tool descriptions and results reach the model.
+For an agent, you can add a framework: `uv sync --extra langgraph` or `uv sync --extra strands`. For ML, no libraries are included, so add the ones you choose, for example `uv add scikit-learn pandas`.
 
 ## Start a project from this
 
-1. Fill in [docs/scope.md](docs/scope.md) with the customer, then [docs/technical-design.md](docs/technical-design.md).
-2. Replace `src/domain/orders.py` and the two tools with your own, and register them in `src/bootstrap.py`.
-3. Replace `evals/datasets/golden.json` with real cases, before you tune any prompt.
-4. Write the prompt in `src/prompts/assistant/`, and choose a framework.
-5. Replace the in-memory parts and the shared keys listed under Known limits.
+1. Agree the type and fill in [docs/scope.md](docs/scope.md) with the customer, then [docs/technical-design.md](docs/technical-design.md).
+2. Delete the folders, settings and dependencies your type doesn't use.
+3. Prepare the evaluation before tuning anything:
+   - **AI agent:** replace the sample order cases in `evals/datasets/golden.json` with real ones.
+   - **ML:** set aside held-out data and measure a simple baseline.
+4. Build the application, with its entry point in `src/api/main.py` as a `create_app` factory. The Dockerfile expects that name; change its `CMD` if you use another, or if the project has no API.
+5. Add tests in `tests/`, and the release bar in `evals/`.
+6. Fill in the [runbook](docs/runbook.md), and rewrite this README using the list in the technical design.
 
-## Tests and evals
+## Settings
+
+`src/config.py` reads these from environment variables or `.env`. Nothing uses them until you write the application.
+
+| Variable | For | Purpose |
+| --- | --- | --- |
+| `API_KEY`, `APPROVER_API_KEY` | API | Separate keys for callers and for approvers |
+| `AGENT_FRAMEWORK` | AI agent | `demo` (default), `langgraph` or `strands` |
+| `MODEL` | AI agent | LLM to use; required unless the framework is `demo` |
+| `PROMPT_VERSION` | AI agent | Prompt version to load |
+| `MCP_SERVERS` | AI agent | JSON list of MCP servers, on one line. Tools not in `read_only_tools` are meant to need approval |
+| `MAX_STEPS`, `RUN_TIMEOUT_S`, `TOOL_TIMEOUT_S`, `MODEL_TIMEOUT_S` | AI agent | Limits per run and per call |
+| `INPUT_COST_PER_MILLION`, `OUTPUT_COST_PER_MILLION` | AI agent | Token prices in USD, for cost tracking |
+
+There are no ML settings yet. Add your own, such as the model version and decision threshold.
+
+## Checks
 
 ```bash
-uv sync --all-extras    # without this, tests for missing frameworks are skipped
-uv run pytest           # model calls are faked, API tests are generated
-uv run pytest evals     # runs the configured agent against the release bar
-uv run ruff check . && uv run ruff format --check . && uv run mypy
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest
 ```
 
-[Schemathesis](https://schemathesis.readthedocs.io) builds valid and invalid requests from the OpenAPI schema and checks each response against it. New routes are covered automatically, so document every error response a route can return.
+There are no tests yet, so `pytest` exits with an error ("no tests ran"), and **CI fails until you add the first one**. CI doesn't run evals; add that step once you have a release bar.
 
 **Add these when the project needs them:**
 
-| Tool | When |
-| --- | --- |
-| DeepEval | Free-text answers need an LLM judge |
-| Ragas | Retrieval quality needs its own scores |
-| Testcontainers | A database replaces the in-memory storage |
-| Langfuse | The customer has no tracing platform |
-| Promptfoo | Red teaming, before outside users get access |
-
-**Latest eval result:** [score, model, prompt version, date]
+| Tool | Type | When |
+| --- | --- | --- |
+| DeepEval | AI agent | Free-text answers need an LLM judge |
+| Ragas | AI agent | Retrieval quality needs its own scores |
+| Langfuse | AI agent | The customer has no tracing platform |
+| Promptfoo | AI agent | Red teaming, before outside users get access |
+| MLflow | ML | Experiments and model versions need tracking |
+| Evidently | ML | Drift in inputs or predictions needs monitoring |
+| Testcontainers | Any | Tests need a real database |
 
 ## Known limits
 
-- **Pending actions and demo orders are in memory.** They're lost on restart, and only one worker is safe.
-- **Auth is two shared keys.** There are no user identities, so approvals don't record who approved.
-- **Runs are single messages,** with no conversation history.
-- **Cost is recorded, not capped.** Steps and time are limited. Set provider budgets as well.
-- **MCP covers remote HTTP servers with a fixed token.** There is no OAuth sign-in and no local (stdio) servers.
-- **Retrieval isn't wired in.** `src/retrieval/` has an interface and a keyword baseline.
+- **No application code, tests or eval runner.** The Docker image can't start until `src/api/main.py` exists.
+- **ML has a folder but no libraries, settings or training script.**
+- **Trained models aren't ignored by git.** `.gitignore` covers a root `datasets/` folder, but not model files.
 
 ## More
 
-- [Decisions](docs/decisions/)
+- [Scope](docs/scope.md)
+- [Technical design](docs/technical-design.md)
+- [Decision template](docs/decisions/template.md)
 - [Runbook](docs/runbook.md)
