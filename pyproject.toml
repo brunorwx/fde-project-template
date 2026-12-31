@@ -1,0 +1,64 @@
+[project]
+name = "ai-project-template"
+version = "0.1.0"
+description = "FastAPI service template for AI projects, independent of the agent framework"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx2>=2",
+    "jsonschema>=4.23",
+    "mcp>=2.3",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "uvicorn[standard]>=0.32",
+]
+
+# Install the one the project uses: uv sync --extra langgraph
+[project.optional-dependencies]
+langgraph = ["langchain>=1.0", "langgraph>=1.0"]
+strands = ["strands-agents>=1.71"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.8",
+    "schemathesis>=4.36",
+    "types-jsonschema>=4.26.0.20261230",
+]
+
+# An application, not a library: code is imported as `src.<module>` from the repo root.
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "RUF"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"evals/*" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["src"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["botocore.*"]
+ignore_missing_imports = true

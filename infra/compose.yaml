@@ -1,0 +1,10 @@
+# Local run in a container: docker compose -f infra/compose.yaml up --build
+# Add the project's deployment code (Terraform, Helm, CDK) to this folder.
+services:
+  api:
+    build:
+      context: ..
+      args:
+        AGENT_EXTRA: ${AGENT_EXTRA:-}
+    env_file: ../.env
+    ports: ["127.0.0.1:8000:8000"]

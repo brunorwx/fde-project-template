@@ -1,0 +1,7 @@
+[
+  {"input": "Where is order A100?", "contains": "processing", "tools": ["get_order"]},
+  {"input": "Has A200 gone out yet?", "contains": "shipped", "tools": ["get_order"]},
+  {"input": "Please cancel order A100", "contains": "approval", "tools": ["cancel_order"]},
+  {"input": "Status of order Z999?", "contains": "not found", "tools": ["get_order"]},
+  {"input": "Where is my order?", "contains": "order ID", "tools": []}
+]
